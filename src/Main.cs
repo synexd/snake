@@ -1,0 +1,244 @@
+using System;
+using System.IO;
+using System.Media;
+using System.Linq;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using System.Collections.Generic;
+using System.Threading;
+using Timer=System.Windows.Forms.Timer;
+
+namespace Snake {
+partial class MainWindow:Form {
+    const string Title="Snake Properties";
+    readonly uint self=(uint)Process.GetCurrentProcess().Id;
+    readonly Stopwatch clock=Stopwatch.StartNew();
+    readonly Timer ui=new Timer{Interval=200},save=new Timer{Interval=450};
+    readonly NotifyIcon tray=new NotifyIcon();
+    readonly List<string> conflicts=new List<string>();
+    readonly bool preview;
+    Config c;
+    int tab=3;
+    Recorder active;
+    bool closing,selecting,armed,taking;
+    int countdownId;
+    string result="",phase="";
+    Button action;Label status;
+    [STAThread] static void Main(string[] args){
+        Native.SetProcessDPIAware();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+        using(var mutex=new Mutex(true,@"Local\SnakeRecorderApp_v1",out bool first)){
+            if(!first){var h=Native.FindWindow(null,Title);if(h!=IntPtr.Zero)Native.PostMessage(h,0x8061,IntPtr.Zero,IntPtr.Zero);return;}
+            Application.ThreadException+=(s,e)=>MessageBox.Show(e.Exception.Message,"Snake",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+            using(var win=new MainWindow(false)){
+                if(args.Contains("--tray"))win.Shown+=(s,e)=>win.Hide();
+                Application.Run(win);
+            }
+        }
+    }
+    public MainWindow(bool test){
+        preview=test;Text=Title;AutoScaleMode=AutoScaleMode.None;FormBorderStyle=FormBorderStyle.FixedSingle;
+        MaximizeBox=false;MinimizeBox=false;StartPosition=FormStartPosition.CenterScreen;
+        using(var g=CreateGraphics())factor=g.DpiX/96f;
+        factor=Math.Min(factor,(Screen.PrimaryScreen.WorkingArea.Height-44)/557f);
+        Font=new Font("Tahoma",11*factor,FontStyle.Regular,GraphicsUnit.Pixel);
+        ClientSize=new Size(S(588),S(557));
+        Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);DoubleBuffered=true;
+        c=new Config(new Machine(),!preview);Build(3);
+        if(preview)return;
+        tray.Icon=Icon;tray.Text="Snake";tray.DoubleClick+=(s,e)=>Restore();
+        var menu=new ContextMenuStrip();tray.ContextMenuStrip=menu;
+        menu.Items.Add("Snake Properties",null,(s,e)=>Restore());
+        var toggle=menu.Items.Add("Record",null,(s,e)=>Countdown(3));
+        menu.Items.Add("Open recording folder",null,(s,e)=>Safe(()=>OpenFolder(c["dir"])));
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Exit Snake",null,(s,e)=>Close());
+        menu.Opening+=(s,e)=>toggle.Text=active!=null?"Stop":armed?"Cancel countdown":"Record in 3 seconds";
+        tray.Visible=true;
+        Shown+=(s,e)=>{Register();UpdateStatus();ui.Start();};
+        ui.Tick+=(s,e)=>Safe(()=>{MeterTick();UpdateStatus();});
+        save.Tick+=(s,e)=>{save.Stop();Safe(c.Save);};
+        FormClosing+=Shutdown;
+        SystemEventsSetup();
+    }
+    void SystemEventsSetup(){
+        Microsoft.Win32.SystemEvents.PowerModeChanged+=PowerChange;
+        FormClosed+=(s,e)=>Microsoft.Win32.SystemEvents.PowerModeChanged-=PowerChange;
+    }
+    void PowerChange(object sender,Microsoft.Win32.PowerModeChangedEventArgs e){
+        if(e.Mode==Microsoft.Win32.PowerModes.Suspend)active?.Stop();
+    }
+    void Restore(){Show();WindowState=FormWindowState.Normal;Activate();BringToFront();}
+    void Safe(Action a){try{a();}catch(Exception ex){Warn(ex.Message);}}
+    void Warn(string s){
+        if(Visible && !closing)MessageBox.Show(this,s,"Snake",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+        else Notify("Snake",s);
+    }
+    void Notify(string title,string message){
+        if(closing || preview)return;
+        if(message.Length>240)message=message.Substring(0,240);
+        tray.ShowBalloonTip(3500,title,message,ToolTipIcon.Info);
+    }
+    void Changed(string key){
+        if(preview || closing)return;
+        if(key!="secret"){save.Stop();save.Start();}
+        if(Config.Features.Contains(key) || key.EndsWith("Key"))Register();
+        UpdateStatus();
+    }
+    void Reset(){
+        if(active!=null || armed || benchPid!=0){Warn("Stop recording or benchmarking before resetting.");return;}
+        if(MessageBox.Show(this,"Reset all Snake settings and shortcuts? Your recordings stay in place. Windows startup is unchanged.","Snake",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+        c=new Config(new Machine(),false);Changed("rec");Build(tab);
+    }
+    void Unregister(){if(preview || !IsHandleCreated)return;for(int i=0;i<Config.Features.Length;i++)Native.UnregisterHotKey(Handle,100+i);}
+    void Register(){
+        if(preview || closing || !IsHandleCreated)return;
+        Unregister();conflicts.Clear();
+        for(int i=0;i<Config.Features.Length;i++){
+            string k=Config.Features[i];var key=c.Key(k);
+            if(key==Keys.None || (k!="overlay" && !c.On(k) && !(active!=null && k==(active.Live?"live":"rec")) && !(k=="test" && benchPid!=0)))continue;
+            uint mod=0x4000u | (key.HasFlag(Keys.Control)?2u:0u) | (key.HasFlag(Keys.Alt)?1u:0u) | (key.HasFlag(Keys.Shift)?4u:0u);
+            if(!Native.RegisterHotKey(Handle,100+i,mod,(uint)(key&Keys.KeyCode)))conflicts.Add(Native.KeyText(key));
+        }
+    }
+    protected override void WndProc(ref Message m){
+        if(m.Msg==0x8061){Restore();return;}
+        if(m.Msg==0x312 && !closing && !selecting){
+            int id=m.WParam.ToInt32()-100;
+            Safe(()=>{
+                switch(id){
+                    case 0:c.Set("overlay",!c.On("overlay"));Changed("overlay");if(tab==1)Build(1);break;
+                    case 1:Shot();break;
+                    case 2:case 3:if(armed){armed=false;countdownId++;UpdateStatus();return;}if(active==null || active.Live==(id==3))BeginCapture(id==3);break;
+                    case 4:ToggleBench();break;
+                }
+            });return;
+        }
+        base.WndProc(ref m);
+    }
+    void UpdateStatus(){
+        if(action==null || action.IsDisposed)return;
+        string info="";
+        action.Enabled=!selecting && !closing;
+        if(active!=null){
+            string t=active.Elapsed.Elapsed.ToString(@"hh\:mm\:ss");
+            action.Text=active.Stopping?"Saving…":active.Live?"Stop broadcast":"Stop recording";
+            info=phase+"\n"+t+"\n"+active.Frames+" frames";
+            tray.Text="Snake  •  "+(active.Live?"Live":"Recording")+"  "+t;
+        } else if(!armed){
+            action.Text=tab==4?"Start broadcast":tab==2?"Take screenshot":tab==6?(benchPid!=0?"Stop benchmark":"Start benchmark"):"Record";
+            if(benchPid!=0)info="Benchmark\n"+benchClock.Elapsed.ToString(@"hh\:mm\:ss")+"\n"+rates.Count+" samples";
+            else if(conflicts.Count>0)info="Shortcut in use\n"+string.Join(", ",conflicts)+"\n\nClose the other recorder or choose another hotkey.";
+            else if(!string.IsNullOrEmpty(result))info=result;
+            if(!preview)tray.Text="Snake  •  Ready";
+        }
+        status.Text=info;status.ForeColor=active!=null && Dark?Color.FromArgb(119,225,89):Fg;
+    }
+    void ActionButton(){
+        if(tab==6 && benchPid!=0 && active==null){EndBench();return;}
+        Countdown(tab);
+    }
+    async void Countdown(int pageIndex){
+        if(active!=null){active.Stop();UpdateStatus();return;}
+        if(armed){armed=false;countdownId++;UpdateStatus();return;}
+        if(selecting || closing)return;
+        bool live=pageIndex==4;
+        if(!c.On(live?"live":pageIndex==2?"shot":pageIndex==6?"test":"rec")){Warn("Enable this feature at the top of its page first.");return;}
+        if(live && !ConfirmBroadcast())return;
+        armed=true;int ticket=++countdownId;
+        try{
+            for(int i=3;i>0 && armed && countdownId==ticket;i--){
+                action.Text="Cancel  ("+i+")";status.Text="Focus your target\nStarting in "+i+"…";
+                await Task.Delay(1000);
+            }
+            if(!armed || closing || ticket!=countdownId)return;
+            armed=false;
+            if(pageIndex==6)ToggleBench();
+            else if(pageIndex==2)Shot();
+            else BeginCapture(live,true);
+        } catch(Exception e){Warn(e.Message);}finally{if(ticket==countdownId)armed=false;if(!IsDisposed)UpdateStatus();}
+    }
+    bool ConfirmBroadcast(){
+        if(string.IsNullOrWhiteSpace(c["secret"])){Warn("Enter a stream key on Broadcast.");return false;}
+        return MessageBox.Show("Go live using "+c["liveMode"]+" capture?\n\nDestination  "+c["server"]+"\nThe stream key is visible to local process tools while live.","Snake broadcast",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes;
+    }
+    async void BeginCapture(bool live,bool confirmed=false){
+        if(active!=null){active.Stop();UpdateStatus();return;}
+        if(selecting || closing || !c.On(live?"live":"rec"))return;
+        selecting=true;bool wasVisible=Visible,hidden=false;
+        try{
+            var handle=Native.GetForegroundWindow();
+            var screen=Screen.FromPoint(Cursor.Position).Bounds;
+            string mode=c[live?"liveMode":"mode"];
+            if(live && !confirmed && !ConfirmBroadcast())return;
+            Target t=mode=="Game"?Target.Game(handle):new Target{Monitor=screen};
+            if(mode=="Desktop Region" || c.On("hideOnStart")){
+                if(wasVisible){Hide();hidden=true;}
+                await Task.Delay(140);
+            }
+            if(mode=="Desktop Region"){
+                using(var f=new Selector(screen)){
+                    if(f.ShowDialog()!=DialogResult.OK)return;
+                    t.Area=f.Selection;
+                }
+                await Task.Delay(130);
+            }
+            if(closing)return;
+            var r=active=new Recorder(c,t,live);selecting=false;phase="Starting…";result="";
+            r.Status=s=>{if(!IsDisposed)BeginInvoke((Action)(()=>{
+                if(active!=r)return;phase=s;UpdateStatus();
+                if(r.Frames>0){if(c.On("beep"))SystemSounds.Asterisk.Play();Notify(live?"Broadcast started":"Recording started",r.Encoder+"  ·  Use the hotkey or tray menu to stop.");}
+            }));};
+            UpdateStatus();
+            try {
+                await r.Run();
+                if(r.Frames>0){
+                    if(c.On("beep"))SystemSounds.Beep.Play();
+                    result=r.Output==""?"Broadcast ended":"Saved\n"+Path.GetFileName(r.Output);
+                    Notify(live?"Broadcast ended":"Recording saved",r.Note+" "+(r.Output==""?"Stream stopped.":r.Output));
+                }
+            } finally {active=null;Register();}
+        }catch(Exception e){if(hidden && !closing)Restore();Warn(e.Message);}
+        finally{
+            selecting=false;if(hidden && !c.On("hideOnStart") && !closing)Restore();
+            if(!IsDisposed)UpdateStatus();
+            if(closing && !IsDisposed)Close();
+        }
+    }
+    async void Shot(){
+        if(taking || closing || !c.On("shot"))return;taking=true;
+        try{
+            do{
+                var bounds=Screen.FromPoint(Cursor.Position).Bounds;
+                string fmt=c["shotFmt"],path=Recorder.FileName(c["shotDir"],fmt.ToLowerInvariant());
+                string label=(c.On("shotFps") && fps>0?Math.Round(fps)+" FPS   ":"")+(c.On("stamp")?DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"):"");
+                await Task.Run(()=>{
+                    using(var im=new Bitmap(bounds.Width,bounds.Height,PixelFormat.Format24bppRgb)){
+                        using(var g=Graphics.FromImage(im)){
+                            g.CopyFromScreen(bounds.Location,Point.Empty,bounds.Size);
+                            if(label.Length>0)using(var f=new Font("Consolas",16,FontStyle.Bold)){
+                                g.DrawString(label,f,Brushes.Black,13,13);g.DrawString(label,f,Brushes.White,12,12);
+                            }
+                        }
+                        im.Save(path,fmt=="BMP"?ImageFormat.Bmp:fmt=="JPG"?ImageFormat.Jpeg:ImageFormat.Png);
+                    }
+                });
+                if(c.On("shotNote"))Notify("Screenshot saved",path);
+                if(c.On("repeat"))await Task.Delay(380);
+            }while(!closing && c.On("repeat") && Native.Held(c.Key("shot")));
+        }catch(Exception e){Warn(e.Message);}finally{taking=false;}
+    }
+    void Shutdown(object sender,FormClosingEventArgs e){
+        closing=true;armed=false;Unregister();ui.Stop();save.Stop();
+        if(active!=null || selecting){e.Cancel=true;active?.Stop();return;}
+        if(benchPid!=0)Safe(EndBench);
+        StopMeter();pendingStop.Wait(3600);hud?.Dispose();
+        try{c.Save();}catch{}
+        tray.Visible=false;tray.Dispose();tip.Dispose();
+    }
+    void HelpPage()=>Process.Start(new ProcessStartInfo(Path.Combine(Config.Bin,"Snake Help.txt")){UseShellExecute=true});
+}
+}
+
