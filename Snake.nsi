@@ -12,11 +12,11 @@ InstallDirRegKey HKCU "${KEY}" "InstallLocation"
 SetCompressor /SOLID lzma
 SetCompressorDictSize 16
 SetDatablockOptimize on
-BrandingText "Snake 1.1  -  Windows x64"
-VIProductVersion "1.1.0.0"
+BrandingText "Snake 1.2  -  Windows x64"
+VIProductVersion "1.2.0.0"
 VIAddVersionKey "ProductName" "Snake"
 VIAddVersionKey "FileDescription" "Snake recorder setup"
-VIAddVersionKey "FileVersion" "1.1.0.0"
+VIAddVersionKey "FileVersion" "1.2.0.0"
 VIAddVersionKey "LegalCopyright" "Snake contributors"
 !define MUI_ICON "build\Snake.ico"
 !define MUI_UNICON "build\Snake.ico"
@@ -80,7 +80,7 @@ Section "Snake recorder" CORE
   File "LICENSE"
   WriteUninstaller "$INSTDIR\Uninstall Snake.exe"
   WriteRegStr HKCU "${KEY}" "DisplayName" "Snake"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "1.1.0"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "1.2.0"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\Snake.exe,0"
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall Snake.exe"'

@@ -4,8 +4,8 @@
 <p align="center">Hardware encoding · 60 fps capture · Native Windows interface</p>
 
 <p align="center">
-<a href="https://github.com/synexd/snake/releases/download/v1.1.0/Snake-Setup.exe"><img alt="Download installer" src="https://img.shields.io/badge/Download-Installer-55c84a?style=for-the-badge"></a>
-<a href="https://github.com/synexd/snake/releases/download/v1.1.0/Snake-Portable-x64.zip"><img alt="Download portable ZIP" src="https://img.shields.io/badge/Download-Portable_ZIP-2584d8?style=for-the-badge"></a>
+<a href="https://github.com/synexd/snake/releases/download/v1.2.0/Snake-Setup.exe"><img alt="Download installer" src="https://img.shields.io/badge/Download-Installer-55c84a?style=for-the-badge"></a>
+<a href="https://github.com/synexd/snake/releases/download/v1.2.0/Snake-Portable-x64.zip"><img alt="Download portable ZIP" src="https://img.shields.io/badge/Download-Portable_ZIP-2584d8?style=for-the-badge"></a>
 </p>
 <p align="center">
 <a href="https://github.com/synexd/snake/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/synexd/snake"></a>
@@ -95,4 +95,3 @@ Snake is independently implemented and unaffiliated with D3DGear. It uses Window
 ## License
 
 Snake source code is distributed under the [GNU GPL version 3](LICENSE). FFmpeg and PresentMon retain their own copyrights and licenses. Their source locations and build information are listed in [third-party notices](THIRD-PARTY-NOTICES.md).
-

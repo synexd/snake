@@ -31,7 +31,7 @@ if(!$SkipSource){
     New-Item -Type Directory -Force $staging | Out-Null
     foreach($dir in @('src','tests','docs','licenses')){Copy-Item -LiteralPath $dir -Destination $staging -Force -Recurse}
     foreach($name in @('README.md','LICENSE','THIRD-PARTY-NOTICES.md','Snake Help.txt','Build.ps1','Package-Release.ps1','Snake.nsi','native.cmd','.gitignore')){Copy-Item -LiteralPath $name -Destination $staging -Force}
-    $source=Join-Path $PSScriptRoot 'dist/Snake-Source-v1.1.0.zip'
+    $source=Join-Path $PSScriptRoot 'dist/Snake-Source-v1.2.0.zip'
     if(Test-Path -LiteralPath $source){Remove-Item -LiteralPath $source}
     [IO.Compression.ZipFile]::CreateFromDirectory($staging,$source,[IO.Compression.CompressionLevel]::Optimal,$false)
 }

@@ -1,4 +1,4 @@
-SNAKE 1.1    |    Game and desktop recorder for 64-bit Windows
+SNAKE 1.2    |    Game and desktop recorder for 64-bit Windows
 ===============================================================
 
 Your first recording
