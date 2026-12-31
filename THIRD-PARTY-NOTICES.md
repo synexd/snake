@@ -29,4 +29,4 @@ SnakeUI.dll includes the Rust standard library, distributed under MIT or Apache-
 
 ## Snake
 
-Snake's Rust, C# and C++ files, setup script, generated snake icon, and documentation are included in the source repository. The icon is drawn by `src/IconMaker.cs`. Snake is independent of D3DGear and contains no D3DGear binaries or source.
+Snake's Rust, C# and C++ files, setup script, generated snake icon, and documentation are included in the source repository. `src/IconMaker.cs` builds Windows icon sizes from the generated cobra artwork in `docs/cobra.png`. Snake is independent of D3DGear and contains no D3DGear binaries or source.

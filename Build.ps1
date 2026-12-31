@@ -47,10 +47,10 @@ Confirm-Exit 'Icon build'
 & .\build\IconMaker.exe
 Confirm-Exit 'Icon export'
 $sources=(Get-ChildItem src/*.cs -Exclude IconMaker.cs).FullName
-& $csc /nologo /optimize+ /platform:x64 /target:winexe /win32icon:build/Snake.ico /resource:build/Snake.ico,Snake.ico /r:System.Management.dll /out:build/Snake.exe $sources
+& $csc /nologo /optimize+ /platform:x64 /target:winexe /win32icon:build/Snake.ico /resource:build/Icon.png,Cobra.png /r:System.Management.dll /out:build/Snake.exe $sources
 Confirm-Exit 'Snake'
 if($Tests){
-    & $csc /nologo /optimize+ /platform:x64 /win32icon:build/Snake.ico /resource:build/Snake.ico,Snake.ico /r:System.Management.dll /out:build/Layout.exe /main:Snake.Layout $sources tests/Layout.cs
+    & $csc /nologo /optimize+ /platform:x64 /win32icon:build/Snake.ico /resource:build/Icon.png,Cobra.png /r:System.Management.dll /out:build/Layout.exe /main:Snake.Layout $sources tests/Layout.cs
     Confirm-Exit 'Layout harness'
     & $csc /nologo /define:CLOCK_TEST /optimize+ /platform:x64 /r:System.Management.dll /out:build/EngineTest.exe src/Config.cs src/Recorder.cs src/Audio.cs tests/EngineTest.cs
     Confirm-Exit 'Capture harness'
