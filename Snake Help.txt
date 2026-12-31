@@ -1,4 +1,4 @@
-SNAKE 1.0    |    Game and desktop recorder for 64-bit Windows
+SNAKE 1.1    |    Game and desktop recorder for 64-bit Windows
 ===============================================================
 
 Your first recording
@@ -103,4 +103,3 @@ https://github.com/FFmpeg-Builds/FFmpeg-Builds
 PresentMon 2.6.1 x64, copyright Intel Corporation.
 See PresentMon-LICENSE.txt (MIT).
 https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.1
-

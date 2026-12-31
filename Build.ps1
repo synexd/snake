@@ -35,7 +35,8 @@ if(!(Test-Path "$bundle/bin/ffmpeg.exe")){
     Confirm-Exit 'FFmpeg extraction'
 }
 if((Get-FileHash "$bundle/bin/ffmpeg.exe").Hash -ne 'D898BC1A9400A768D7B256EAEAEB169E48696D8E52B46A1D6524DA99E2A93C73'){throw 'Unexpected FFmpeg binary. Use the pinned archive.'}
-Copy-Item "$bundle/bin/ffmpeg.exe",vendor/PresentMon.exe,vendor/PresentMon-LICENSE.txt,'Snake Help.txt' build/ -Force
+if(!(Test-Path build/ffmpeg.exe) -or (Get-FileHash build/ffmpeg.exe).Hash -ne (Get-FileHash "$bundle/bin/ffmpeg.exe").Hash){Copy-Item "$bundle/bin/ffmpeg.exe" build/ -Force}
+Copy-Item vendor/PresentMon.exe,vendor/PresentMon-LICENSE.txt,'Snake Help.txt' build/ -Force
 Copy-Item "$bundle/LICENSE.txt" build/FFmpeg-LICENSE.txt -Force
 & .\native.cmd
 Confirm-Exit 'Native modules'
