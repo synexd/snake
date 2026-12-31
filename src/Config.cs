@@ -13,8 +13,8 @@ using System.Reflection;
 [assembly: AssemblyTitle("Snake")]
 [assembly: AssemblyProduct("Snake")]
 [assembly: AssemblyDescription("Snake game and desktop recorder")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace Snake {
 static class Native {
@@ -137,4 +137,3 @@ class Config : Dictionary<string,string> {
     }
 }
 }
-
