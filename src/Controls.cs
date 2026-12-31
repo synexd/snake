@@ -11,63 +11,77 @@ namespace Snake {
 class Pane:Panel {
     public Pane(){DoubleBuffered=true;}
 }
+static class Skin {
+    [System.Runtime.InteropServices.DllImport("SnakeUI.dll")]
+    public static extern void snake_scene(IntPtr dc,float scale,int area,IntPtr icon,float t,int selected,int prev,int hover,float age,float over,int light,int running);
+    [System.Runtime.InteropServices.DllImport("SnakeUI.dll")]
+    public static extern int snake_hit(float y);
+    [System.Runtime.InteropServices.DllImport("SnakeUI.dll")]
+    static extern void snake_widget(IntPtr dc,float scale,int width,int height,int kind,int flags,float hover,int background);
+    public static float Scale;
+    public static void Draw(Graphics g,Control c,int kind,bool on=false,float hover=0){
+        var dc=g.GetHdc();
+        try{snake_widget(dc,Scale,c.Width,c.Height,kind,(c.BackColor.R>130?1:0)|(on?2:0)|(c.Focused?4:0),hover,c.BackColor.ToArgb());}
+        finally{g.ReleaseHdc(dc);}
+    }
+    public static void Caption(Control c,Graphics g,int left,Color color,bool center=false){
+        TextRenderer.DrawText(g,c.Text,c.Font,new Rectangle(left,0,c.Width-left,c.Height),color,
+          TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix|(center?TextFormatFlags.HorizontalCenter:TextFormatFlags.Left));
+    }
+}
+class SmoothButton:Button {
+    public bool Primary,Swatch;
+    public float Fade;
+    public bool Hot;
+    public SmoothButton(){DoubleBuffered=true;}
+    protected override void OnMouseEnter(EventArgs e){base.OnMouseEnter(e);Hot=true;Invalidate();}
+    protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);Hot=false;Invalidate();}
+    public void Animate(bool instant){
+        float next=Hot?1:0;if(next==Fade)return;
+        Fade=instant?next:Math.Max(0,Math.Min(1,Fade+(Hot?.28f:-.2f)));Invalidate();
+    }
+    protected override void OnPaint(PaintEventArgs e){
+        if(Swatch){e.Graphics.Clear(BackColor);return;}
+        Skin.Draw(e.Graphics,this,Primary?1:0,false,Fade);
+        Skin.Caption(this,e.Graphics,0,!Enabled?Color.Gray:Primary?Color.FromArgb(7,33,15):ForeColor,true);
+        if(Focused && ShowFocusCues)ControlPaint.DrawFocusRectangle(e.Graphics,Rectangle.Inflate(ClientRectangle,-4,-4));
+    }
+}
 class Frame:Pane {
     public Color Edge;
     public int Gap;
     protected override void OnPaint(PaintEventArgs e){
-        base.OnPaint(e);
-        using(var pen=new Pen(Edge))e.Graphics.DrawRectangle(pen,0,Gap,Width-1,Height-Gap-1);
+        Skin.Draw(e.Graphics,this,3);
         if(Text.Length!=0){
             int w=TextRenderer.MeasureText(Text,Font).Width;
-            TextRenderer.DrawText(e.Graphics,Text,Font,new Rectangle(Gap+2,0,w,Gap*2+2),ForeColor,BackColor,TextFormatFlags.VerticalCenter|TextFormatFlags.Left);
+            TextRenderer.DrawText(e.Graphics,Text,Font,new Rectangle(Gap+2,0,w,Gap*2+2),BackColor.R<100?Color.FromArgb(105,255,57):Color.SeaGreen,BackColor,TextFormatFlags.VerticalCenter|TextFormatFlags.Left);
         }
     }
 }
 class Tick:CheckBox {
     public bool Round;
     protected override void OnPaint(PaintEventArgs e){
-        bool dark=BackColor.R<90;
-        var g=e.Graphics;g.Clear(BackColor);
-        int d=(int)Math.Round(Font.Height*.86);
-        var box=new Rectangle(1,(Height-d)/2,d,d);
-        using(var f=new SolidBrush(dark?Color.FromArgb(46,46,46):Checked?Color.FromArgb(0,105,185):Color.White))
-        using(var p=new Pen(dark?Color.FromArgb(72,72,72):Color.Gray)){
-            if(Round){
-                g.SmoothingMode=SmoothingMode.AntiAlias;g.FillEllipse(f,box);g.DrawEllipse(p,box);
-                if(Checked){box.Inflate(-2,-2);g.FillEllipse(Brushes.White,box);}
-            }else{
-                g.FillRectangle(f,box);g.DrawRectangle(p,box);
-                if(Checked){
-                    g.SmoothingMode=SmoothingMode.AntiAlias;
-                    using(var m=new Pen(dark?Color.FromArgb(108,243,72):Color.White,Math.Max(1.5f,d/7f)))
-                    g.DrawLines(m,new[]{new Point(3,box.Top+d/2),new Point(1+d*2/5,box.Bottom-2),new Point(box.Right-1,box.Top+2)});
-                }
-            }
-        }
-        TextRenderer.DrawText(g,Text,Font,new Rectangle(d+5,0,Width-d-5,Height),Enabled?ForeColor:Color.Gray,TextFormatFlags.Left|TextFormatFlags.NoPadding|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis);
-        if(Focused && ShowFocusCues)ControlPaint.DrawFocusRectangle(g,ClientRectangle,ForeColor,BackColor);
+        Skin.Draw(e.Graphics,this,2,Checked,ClientRectangle.Contains(PointToClient(Cursor.Position))?1:0);
+        Skin.Caption(this,e.Graphics,(int)(24*Skin.Scale),Enabled?ForeColor:Color.Gray);
+        if(Focused && ShowFocusCues)ControlPaint.DrawFocusRectangle(e.Graphics,ClientRectangle,ForeColor,BackColor);
     }
 }
 class Pick:ComboBox {
     public Pick(){
-        DropDownStyle=ComboBoxStyle.DropDownList;DrawMode=DrawMode.OwnerDrawFixed;
-        FlatStyle=FlatStyle.Flat;IntegralHeight=false;
+        DropDownStyle=ComboBoxStyle.DropDownList;DrawMode=DrawMode.OwnerDrawFixed;FlatStyle=FlatStyle.Flat;IntegralHeight=false;
     }
     protected override void OnDrawItem(DrawItemEventArgs e){
         bool sel=(e.State&DrawItemState.Selected)!=0 && (e.State&DrawItemState.ComboBoxEdit)==0;
-        Color fg=Enabled?(sel?Color.White:ForeColor):Color.Gray;
-        var bg=sel?Color.FromArgb(0,120,215):BackColor;
-        using(var b=new SolidBrush(bg))e.Graphics.FillRectangle(b,e.Bounds);
-        if(e.Index>=0)TextRenderer.DrawText(e.Graphics,Items[e.Index].ToString(),Font,e.Bounds,fg,TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
+        using(var b=new SolidBrush(sel?Color.SeaGreen:BackColor))e.Graphics.FillRectangle(b,e.Bounds);
+        if(e.Index>=0)TextRenderer.DrawText(e.Graphics,Items[e.Index].ToString(),Font,e.Bounds,sel?Color.White:ForeColor,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
     }
     protected override void WndProc(ref Message m){
         base.WndProc(ref m);
-        if(m.Msg==15 && IsHandleCreated && BackColor.R<100){
+        if(m.Msg==15 && IsHandleCreated){
             using(var g=Graphics.FromHwnd(Handle)){
-                int cx=Width-Height/2-1,cy=Height/2,d=Height/4;
-                using(var b=new SolidBrush(Color.FromArgb(48,48,48)))g.FillRectangle(b,Width-Height,0,Height,Height);
-                g.DrawRectangle(Pens.DimGray,0,0,Width-1,Height-1);
-                g.FillPolygon(Enabled?Brushes.White:Brushes.Gray,new[]{new Point(cx-d,cy-d/2),new Point(cx+d,cy-d/2),new Point(cx,cy+d/2+1)});
+                Skin.Draw(g,this,4, false,DroppedDown?1:0);
+                int margin=(int)(5*Skin.Scale);
+                TextRenderer.DrawText(g,Text,Font,new Rectangle(margin,0,Width-4*margin,Height),Enabled?ForeColor:Color.Gray,TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
             }
         }
     }
@@ -88,17 +102,17 @@ partial class MainWindow {
     Pane page; Panel nav;
     readonly ToolTip tip=new ToolTip{AutoPopDelay=15000};
     bool Dark=>c.On("dark");
-    Color Bg=>Dark?Color.FromArgb(16,16,16):Color.FromArgb(239,239,239);
-    Color Fg=>Dark?Color.White:Color.Black;
-    Color Edge=>Dark?Color.FromArgb(72,72,72):Color.FromArgb(216,216,216);
-    Color Field=>Dark?Bg:Color.White;
+    Color Bg=>Dark?Color.FromArgb(4,5,4):Color.FromArgb(244,250,248);
+    Color Fg=>Dark?Color.FromArgb(222,226,220):Color.FromArgb(16,45,35);
+    Color Edge=>Dark?Color.FromArgb(48,52,47):Color.FromArgb(216,216,216);
+    Color Field=>Dark?Color.FromArgb(25,27,25):Color.White;
     Color Btn=>Dark?Color.FromArgb(48,48,48):Color.White;
     readonly string[] sections={"General","FPS Overlay","Screenshot","Record Movie","Broadcast","Media Overlay","Benchmark"};
     float factor;
     int S(int i)=>(int)Math.Round(i*factor);
     T Add<T>(Control parent,T control,int x,int y,int w,int h,string info=null) where T:Control{
         control.Font=Font;control.Bounds=new Rectangle(S(x),S(y),S(w),S(h));
-        control.BackColor=Bg;control.ForeColor=Fg;parent.Controls.Add(control);
+        control.BackColor=parent.BackColor;control.ForeColor=Fg;parent.Controls.Add(control);
         if(info!=null)tip.SetToolTip(control,info);
         return control;
     }
@@ -106,14 +120,15 @@ partial class MainWindow {
         return Add(p,new Label{Text=text,UseMnemonic=false,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true},x,y,w,h);
     }
     Button B(Control p,string text,int x,int y,int w,Action action,string info=null){
-        var b=Add(p,new Button{Text=text,FlatStyle=FlatStyle.Flat,UseMnemonic=false,TabStop=true,Cursor=Cursors.Hand},x,y,w,22,info);
-        b.BackColor=Btn;b.FlatAppearance.BorderColor=Dark?Edge:Color.Silver;
+        var b=Add(p,new SmoothButton{Text=text,FlatStyle=FlatStyle.Flat,UseMnemonic=false,TabStop=true,Cursor=Cursors.Hand},x,y,w,22,info);
+        buttons.Add(b);b.BackColor=p.BackColor;b.FlatAppearance.BorderColor=Dark?Edge:Color.Silver;
         b.FlatAppearance.MouseOverBackColor=Dark?Color.FromArgb(65,65,65):Color.AliceBlue;
         b.Click+=(s,e)=>Safe(action);return b;
     }
     Frame Group(Control parent,string label,int x,int y,int w,int h,string key=null,int labelW=0){
         var fr=Add(parent,new Frame{Gap=S(9),Edge=Edge,Text=key==null?label:""},x,y,w,h);
-        if(key!=null)Check(fr,key,label,10,0,labelW==0?TextRenderer.MeasureText(label,Font).Width*100/S(100)+22:labelW);
+        if(Dark && parent is Frame)fr.BackColor=Color.FromArgb(13,15,13);
+        if(key!=null)Check(fr,key,label,10,0,labelW==0?TextRenderer.MeasureText(label,Font).Width*100/S(100)+30:labelW);
         return fr;
     }
     Tick Check(Control parent,string key,string text,int x,int y,int w,string info=null,Action changed=null){
@@ -123,9 +138,9 @@ partial class MainWindow {
     }
     Pick Combo(Control parent,string k,IEnumerable<string> options,int x,int y,int w,int dropdown=0,Action change=null,string info=null,string[] values=null){
         var cb=Add(parent,new Pick(),x,y,w,20,info);
-        cb.BackColor=Field; cb.ItemHeight=S(14);
+        cb.BackColor=Field; cb.ItemHeight=S(16);
         var opts=options.ToArray();cb.Items.AddRange(opts);
-        cb.DropDownHeight=S(Math.Min(280,14*opts.Length+3));
+        cb.DropDownHeight=S(Math.Min(280,16*opts.Length+3));
         cb.DropDownWidth=S(Math.Max(w,dropdown));
         var map=values??opts;int selected=Array.IndexOf(map,c[k]);
         cb.SelectedIndex=Math.Max(0,selected);
@@ -165,35 +180,72 @@ partial class MainWindow {
     void AudioRow(Control p,bool live,bool mic,int y) {
         string k=live?(mic?"liveMic":"liveMain"):mic?"mic":"main";
         var devices=SoundPipe.Endpoints(mic);
-        Check(p,k,mic?"Microphone:":live?"Game sound:":"Main sound:",8,y,85);
+        Check(p,k,mic?"Mic":live?"Game":"Playback",8,y,85);
         Combo(p,k+"Id",devices.Values,93,y-1,live?181:199,310,null,"Selected Windows audio endpoint",devices.Keys.ToArray());
         L(p,"Volume:",live?279:296,y,47);
         Combo(p,k+"Vol",Config.Volumes,live?328:345,y-1,live?70:46);
     }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ReleaseCapture();
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hwnd,int message,IntPtr w,IntPtr l);
+    void DragWindow(object sender,MouseEventArgs e){
+        if(e.Button!=MouseButtons.Left)return;
+        ReleaseCapture();SendMessage(Handle,0xA1,new IntPtr(2),IntPtr.Zero);
+    }
+    Pane mast;
+    readonly List<SmoothButton> buttons=new List<SmoothButton>();
+    readonly Timer motion=new Timer{Interval=40};
+    int prev=3,hover=-1;
+    float moved=-1,switched=-1;
+    float Now=>(float)clock.Elapsed.TotalSeconds;
+    bool Motion=>!c.On("still");
+    void Animate(){
+        motion.Interval=active!=null||!ContainsFocus?160:40;
+        if(!Visible || WindowState==FormWindowState.Minimized)return;
+        if(Motion && active==null && ContainsFocus){nav.Invalidate();mast.Invalidate();}
+        foreach(var b in buttons)b.Animate(!Motion || active!=null);
+    }
+    void PaintScene(Graphics g,int area){
+        var dc=g.GetHdc();float now=Now;
+        try{Skin.snake_scene(dc,factor,area,brand.Handle,Motion&&active==null?(preview?2.7f:now):-1,tab,prev,hover,Motion&&active==null&&!preview?now-switched:1,now-moved,Dark?0:1,active==null?0:active.Live?2:1);}
+        finally{g.ReleaseHdc(dc);}
+    }
+    void Hover(int i){if(i==hover)return;hover=i;moved=Now;nav.Cursor=i<0?Cursors.Default:Cursors.Hand;nav.Invalidate();}
+    protected override bool ProcessCmdKey(ref Message msg,Keys k){
+        int i=(int)(k&Keys.KeyCode)-(int)Keys.D1;
+        if((k&Keys.Modifiers)==Keys.Control && i>=0 && i<7 && !(ActiveControl is Shortcut)){Build(i);return true;}
+        return base.ProcessCmdKey(ref msg,k);
+    }
     public void Build(int n){
-        SuspendLayout();tab=n;tip.RemoveAll();
+        SuspendLayout();if(tab!=n){prev=tab;switched=Now;}tab=n;tip.RemoveAll();buttons.Clear();hover=-1;
         while(Controls.Count>0)Controls[0].Dispose();
-        BackColor=Bg;ForeColor=Fg;
-        nav=Add(this,new Pane(),12,16,129,328);
-        if(!Dark){nav.BackColor=Color.White;nav.BorderStyle=BorderStyle.FixedSingle;}
-        for(int i=0;i<sections.Length;i++){
-            int j=i;var item=L(nav,sections[i],2,3+i*17,TextRenderer.MeasureText(sections[i],Font).Width*100/S(100)+1,16);
-            item.BackColor=i==n?(Dark?Btn:Color.FromArgb(0,120,215)):nav.BackColor;
-            item.ForeColor=i==n?Color.White:Fg;
-            item.Cursor=Cursors.Hand;item.Click+=(s,e)=>Safe(()=>Build(j));
-        }
-        page=Add(this,new Pane(),160,19,420,495);
+        BackColor=Bg;ForeColor=Fg;Skin.Scale=factor;
+        nav=Add(this,new Pane(),0,0,194,607);nav.BackColor=Dark?Color.FromArgb(9,10,9):Color.FromArgb(232,243,239);
+        nav.AccessibleName="Navigation. Ctrl + 1 through 7. Current page "+sections[n];
+        nav.Paint+=(s,e)=>PaintScene(e.Graphics,0);
+        nav.MouseMove+=(s,e)=>Hover(e.X>S(12)&&e.X<S(182)?Skin.snake_hit(e.Y/factor):-1);
+        nav.MouseLeave+=(s,e)=>Hover(-1);
+        nav.MouseClick+=(s,e)=>{int j=Skin.snake_hit(e.Y/factor);if(e.Button==MouseButtons.Left && e.X>S(12)&&e.X<S(182)&&j>=0&&j!=tab)Safe(()=>Build(j));};
+        mast=Add(this,new Pane(),194,0,502,56);
+        mast.Paint+=(s,e)=>PaintScene(e.Graphics,1);
+        mast.MouseDown+=DragWindow;
+        nav.MouseDown+=(s,e)=>{if(e.Y<S(74))DragWindow(s,e);};
+        var min=B(mast,"—",410,16,30,()=>WindowState=FormWindowState.Minimized,"Minimize");
+        var quit=B(mast,"×",446,16,30,Close,"Close Snake V2");
+        min.AccessibleName="Minimize";quit.AccessibleName="Close Snake V2";
+        quit.Font=new Font(Font.FontFamily,15*factor,GraphicsUnit.Pixel);
+        page=Add(this,new Pane(),234,56,420,495);
         switch(n){
             case 0:GeneralPage();break;case 1:OverlayPage();break;case 2:ShotPage();break;
             case 3:RecordPage();break;case 4:BroadcastPage();break;case 5:MediaPage();break;
             case 6:BenchmarkPage();break;
         }
-        B(this,Dark?"Switch to Classic UI Skin":"Switch to Dark UI Skin",12,524,145,()=>{c.Set("dark",!Dark);Changed("dark");Build(tab);});
-        action=B(this,"",170,524,145,()=>ActionButton(),null);
-        B(this,"Hide",337,524,73,()=>Hide(),"Keep Snake running in the notification area");
-        B(this,"Default",421,524,73,Reset,"Reset all Snake settings to the defaults for this PC");
-        B(this,"Help",504,524,73,HelpPage);
-        status=L(this,"",13,366,143,141);status.TextAlign=ContentAlignment.TopLeft;
+        B(nav,Dark?"Light mode":"Dark mode",22,565,150,()=>{c.Set("dark",!Dark);Changed("dark");Build(tab);});
+        action=B(this,"Record",235,561,151,ActionButton);
+        ((SmoothButton)action).Primary=true;action.Height=S(31);action.Font=new Font("Segoe UI Semibold",12*factor,GraphicsUnit.Pixel);
+        B(this,"Hide",410,563,75,()=>Hide(),"Keep Snake running in the notification area").Height=S(27);
+        B(this,"Reset",494,563,75,Reset,"Restore the defaults for this PC").Height=S(27);
+        B(this,"Help",578,563,75,HelpPage).Height=S(27);
+        status=L(nav,"",22,461,152,92);status.BackColor=nav.BackColor;status.TextAlign=ContentAlignment.TopLeft;
         UpdateStatus();ResumeLayout(true);
     }
 }

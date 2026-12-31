@@ -13,10 +13,11 @@ using Timer=System.Windows.Forms.Timer;
 
 namespace Snake {
 partial class MainWindow:Form {
-    const string Title="Snake Properties";
+    const string Title="Snake V2";
     readonly uint self=(uint)Process.GetCurrentProcess().Id;
     readonly Stopwatch clock=Stopwatch.StartNew();
     readonly Timer ui=new Timer{Interval=200},save=new Timer{Interval=450};
+    readonly Icon brand;
     readonly NotifyIcon tray=new NotifyIcon();
     readonly List<string> conflicts=new List<string>();
     readonly bool preview;
@@ -29,7 +30,7 @@ partial class MainWindow:Form {
     Button action;Label status;
     [STAThread] static void Main(string[] args){
         Native.SetProcessDPIAware();Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
-        using(var mutex=new Mutex(true,@"Local\SnakeRecorderApp_v1",out bool first)){
+        using(var mutex=new Mutex(true,@"Local\SnakeRecorderApp_v2",out bool first)){
             if(!first){var h=Native.FindWindow(null,Title);if(h!=IntPtr.Zero)Native.PostMessage(h,0x8061,IntPtr.Zero,IntPtr.Zero);return;}
             Application.ThreadException+=(s,e)=>MessageBox.Show(e.Exception.Message,"Snake",MessageBoxButtons.OK,MessageBoxIcon.Warning);
             using(var win=new MainWindow(false)){
@@ -39,18 +40,25 @@ partial class MainWindow:Form {
         }
     }
     public MainWindow(bool test){
-        preview=test;Text=Title;AutoScaleMode=AutoScaleMode.None;FormBorderStyle=FormBorderStyle.FixedSingle;
-        MaximizeBox=false;MinimizeBox=false;StartPosition=FormStartPosition.CenterScreen;
+        preview=test;Text=Title;AutoScaleMode=AutoScaleMode.None;FormBorderStyle=FormBorderStyle.None;
+        MaximizeBox=false;MinimizeBox=true;StartPosition=FormStartPosition.CenterScreen;
         using(var g=CreateGraphics())factor=g.DpiX/96f;
-        factor=Math.Min(factor,(Screen.PrimaryScreen.WorkingArea.Height-44)/557f);
-        Font=new Font("Tahoma",11*factor,FontStyle.Regular,GraphicsUnit.Pixel);
-        ClientSize=new Size(S(588),S(557));
+        var bounds=Screen.PrimaryScreen.WorkingArea;
+        factor=Math.Min(1.45f*factor,Math.Min((bounds.Height-50*factor)/607f,(bounds.Width-20*factor)/696f));
+        Font=new Font("Segoe UI",10.6f*factor,FontStyle.Regular,GraphicsUnit.Pixel);
+        ClientSize=new Size(S(696),S(607));
+        using(var stream=GetType().Assembly.GetManifestResourceStream("Snake.ico"))brand=new Icon(stream,64,64);
+        FormClosed+=(s,e)=>brand.Dispose();
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);DoubleBuffered=true;
         c=new Config(new Machine(),!preview);Build(3);
         if(preview)return;
-        tray.Icon=Icon;tray.Text="Snake";tray.DoubleClick+=(s,e)=>Restore();
+        motion.Tick+=(s,e)=>Animate();
+        VisibleChanged+=(s,e)=>motion.Enabled=Visible && WindowState!=FormWindowState.Minimized;
+        Resize+=(s,e)=>motion.Enabled=Visible && WindowState!=FormWindowState.Minimized;
+        FormClosed+=(s,e)=>motion.Dispose();
+        tray.Icon=Icon;tray.Text="Snake V2";tray.DoubleClick+=(s,e)=>Restore();
         var menu=new ContextMenuStrip();tray.ContextMenuStrip=menu;
-        menu.Items.Add("Snake Properties",null,(s,e)=>Restore());
+        menu.Items.Add("Snake V2",null,(s,e)=>Restore());
         var toggle=menu.Items.Add("Record",null,(s,e)=>Countdown(3));
         menu.Items.Add("Open recording folder",null,(s,e)=>Safe(()=>OpenFolder(c["dir"])));
         menu.Items.Add(new ToolStripSeparator());
@@ -120,19 +128,22 @@ partial class MainWindow:Form {
     }
     void UpdateStatus(){
         if(action==null || action.IsDisposed)return;
-        string info="";
+        if(armed){if(!action.Text.StartsWith("Cancel"))action.Text="Cancel";return;}
+        string info=c[tab==4?"liveSize":"size"]+"   ·   "+c[tab==4?"liveRate":"rate"]+" fps\n"+Native.KeyText(c.Key("rec"))+"   Record / stop";
+        int state=active==null?0:active.Live?2:1;
+        if(!Equals(mast.Tag,state)){mast.Tag=state;mast.Invalidate();nav.Invalidate();}
         action.Enabled=!selecting && !closing;
         if(active!=null){
             string t=active.Elapsed.Elapsed.ToString(@"hh\:mm\:ss");
             action.Text=active.Stopping?"Saving…":active.Live?"Stop broadcast":"Stop recording";
             info=phase+"\n"+t+"\n"+active.Frames+" frames";
-            tray.Text="Snake  •  "+(active.Live?"Live":"Recording")+"  "+t;
+            tray.Text="Snake V2  •  "+(active.Live?"Live":"Recording")+"  "+t;
         } else if(!armed){
             action.Text=tab==4?"Start broadcast":tab==2?"Take screenshot":tab==6?(benchPid!=0?"Stop benchmark":"Start benchmark"):"Record";
             if(benchPid!=0)info="Benchmark\n"+benchClock.Elapsed.ToString(@"hh\:mm\:ss")+"\n"+rates.Count+" samples";
-            else if(conflicts.Count>0)info="Shortcut in use\n"+string.Join(", ",conflicts)+"\n\nClose the other recorder or choose another hotkey.";
+            else if(conflicts.Count>0)info="Shortcut in use\n"+string.Join(", ",conflicts)+"\n\nClose the other recorder or change hotkeys.";
             else if(!string.IsNullOrEmpty(result))info=result;
-            if(!preview)tray.Text="Snake  •  Ready";
+            if(!preview)tray.Text="Snake V2  •  Ready";
         }
         status.Text=info;status.ForeColor=active!=null && Dark?Color.FromArgb(119,225,89):Fg;
     }
@@ -241,4 +252,3 @@ partial class MainWindow:Form {
     void HelpPage()=>Process.Start(new ProcessStartInfo(Path.Combine(Config.Bin,"Snake Help.txt")){UseShellExecute=true});
 }
 }
-

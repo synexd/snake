@@ -14,12 +14,13 @@ using System.Collections.Generic;
 namespace Snake {
 class Target {
     public IntPtr Window;
+    public uint Owner;
     public Rectangle Monitor,Area;
     public static Target Game(IntPtr hwnd) {
         if(!Native.IsWindow(hwnd) || Native.IsIconic(hwnd) || hwnd==Native.GetShellWindow() ||
             Native.Pid(hwnd)==(uint)Process.GetCurrentProcess().Id)
             throw new Exception("Focus a game or another window first, then press the hotkey.");
-        return new Target{Window=hwnd,Monitor=Screen.FromHandle(hwnd).Bounds};
+        return new Target{Window=hwnd,Owner=Native.Pid(hwnd),Monitor=Screen.FromHandle(hwnd).Bounds};
     }
     public string Source {
         get {
@@ -71,7 +72,7 @@ sealed class Recorder {
             if(!c.On(k)) continue;
             uint pid=0;
             if(!mic && !Live && c.On("only")){
-                pid=Native.Pid(target.Window);
+                pid=target.Owner;
                 if(pid==0)throw new Exception("Game-only audio requires Game mode and a running game.");
             }
             audio.Add(new SoundPipe(mic,c[k+"Id"],pid,Live || c.On("stereo") || c.On(Opt("mic")) || c["sound"]=="MP3",c.Num(k+"Vol",100),mic&&c.On("ptt")?c.Key("ptt"):Keys.None,graphReady));
@@ -178,6 +179,14 @@ sealed class Recorder {
     }
     public void Stop(){Stopping=true;}
     public Task Run(){return Task.Run((Action)Record);}
+    // Replay finalization needs space for both the segments and the remuxed file.
+    long ResolveReplaySpace(){
+        var size=c["size"];
+        double height=size=="Original"?Math.Max(720,target.Monitor.Height):int.Parse(size.Split('x')[1]);
+        double rate=c.Num("rate",60),quality=c["quality"]=="Best"?1.5:c["quality"]=="Good"?0.65:1;
+        double kb=Math.Min(100000,Math.Max(2000,10000*quality*Math.Pow(height/720,1.55)*Math.Sqrt(rate/60)));
+        return 512+(long)Math.Ceiling((1.4*kb+3100)*68*2/8192);
+    }
     void Record(){
         if(c.On("ptt") && c.On(Opt("mic")) && c.Key("ptt")==Keys.None)throw new Exception("Assign a push-to-talk key on General.");
         if(!Live || c.On("liveSave")){
@@ -185,13 +194,16 @@ sealed class Recorder {
             if(!Live && c["sound"]=="Raw PCM" && ext=="mp4" && c["mix"]!=Config.Mix[2] && (c.On("main")||c.On("mic")))
                 throw new Exception("For raw PCM, select MKV, MOV, AVI or separate audio files.");
             Output=FileName(c[Opt("dir")],ext);
-            if(Free(Output)<512L*1024*1024)throw new Exception("Less than 512 MB of free space. Choose another drive.");
+            long minimum=Loop?ResolveReplaySpace():512L;
+            if(Free(Output)<minimum*1024*1024)throw new Exception("Allow at least "+minimum+" MB of free space for this recording. Choose another drive.");
             if(Loop){spool=Output+"."+Guid.NewGuid().ToString("N").Substring(0,8)+".parts";Directory.CreateDirectory(spool);}
         }
         bool auto=c[Opt("codec")]==Config.Encoders[0];
         string initial=c.Encoder(Live);
         int attempts=initial=="libx264" || Live?1:auto?3:2;
         for(int pass=0;pass<attempts && !Stopping;pass++){
+            if(target.Window!=IntPtr.Zero && (target.Owner==0 || Native.Pid(target.Window)!=target.Owner))
+                throw new Exception("The selected window closed. Focus the game and start again.");
             Encoder=pass==2?"libx264":initial;
             string failure;
             try {
@@ -230,9 +242,9 @@ sealed class Recorder {
                 long now=timer.ElapsedMilliseconds;
                 if(sent<0){
                     if(Frames==0 && now>16000)error="The encoder did not start. Check the source, devices and driver.";
-                    if(target.Window!=IntPtr.Zero && !Native.IsWindow(target.Window)){Stopping=true;Note="The captured window closed.";}
+                    if(target.Window!=IntPtr.Zero && Native.Pid(target.Window)!=target.Owner){Stopping=true;Note="The captured window closed.";}
                     if(now>=nextDisk && Output!=""){
-                        if(Free(Output)<(Loop?384L:256L)*1024*1024){Stopping=true;Note="Stopped to reserve free disk space.";}
+                        if(Free(Output)<(Loop?ResolveReplaySpace()/2:256L)*1024*1024){Stopping=true;Note="Stopped to reserve free disk space.";}
                         nextDisk=now+1000;
                     }
                     foreach(var a in audio)if(a.Error!=null)error=a.Error;
@@ -285,14 +297,3 @@ sealed class Recorder {
     }
 }
 }
-
-
-
-
-
-
-
-
-
-
-

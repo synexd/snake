@@ -10,11 +10,11 @@ using System.Windows.Forms;
 using System.Xml.Linq;
 using Microsoft.Win32;
 using System.Reflection;
-[assembly: AssemblyTitle("Snake")]
-[assembly: AssemblyProduct("Snake")]
+[assembly: AssemblyTitle("Snake V2")]
+[assembly: AssemblyProduct("Snake V2")]
 [assembly: AssemblyDescription("Snake game and desktop recorder")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]
 
 namespace Snake {
 static class Native {
@@ -40,10 +40,10 @@ static class Native {
     }
     public static string KeyText(Keys k){return k==Keys.None?"":new KeysConverter().ConvertToInvariantString(k);}
     public static bool Startup {
-        get {using(var r=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"))return r?.GetValue("SnakeRecorder")!=null;}
+        get {using(var r=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"))return r?.GetValue("SnakeRecorderV2")!=null;}
         set {using(var r=Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")){
-            if(value)r.SetValue("SnakeRecorder","\""+Application.ExecutablePath+"\" --tray");
-            else r.DeleteValue("SnakeRecorder",false);
+            if(value)r.SetValue("SnakeRecorderV2","\""+Application.ExecutablePath+"\" --tray");
+            else r.DeleteValue("SnakeRecorderV2",false);
         }}
     }
 }
@@ -75,7 +75,7 @@ class Machine {
     }
 }
 class Config : Dictionary<string,string> {
-    public static string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SnakeRecorder");
+    public static string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SnakeRecorderV2");
     public static string Bin=AppDomain.CurrentDomain.BaseDirectory;
     public static string FF=Path.Combine(Bin,"ffmpeg.exe");
     public static readonly string[] Encoders={"Auto (hardware first)","AMD Hardware H.264 Codec","Intel Hardware H.264 Codec","NVIDIA Hardware H.264 Codec","AMD Hardware HEVC Codec","Intel Hardware HEVC Codec","NVIDIA Hardware HEVC Codec","x264 Software H.264 Codec"};
@@ -137,4 +137,3 @@ class Config : Dictionary<string,string> {
     }
 }
 }
-

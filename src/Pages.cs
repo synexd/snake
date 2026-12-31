@@ -13,7 +13,7 @@ partial class MainWindow {
     void GeneralPage(){
         var pc=c.Pc;
         var g=Group(page,"Version information",1,0,414,109);
-        L(g,"Version",32,23,142);L(g,"1.0.0  (64-bit)",300,23,105);
+        L(g,"Version",32,23,142);L(g,"2.0.0  (64-bit)",300,23,105);
         L(g,"Video encoder",32,44,126);L(g,pc.Encoder,300,44,105);
         L(g,"Display",32,65,120);var r=Screen.PrimaryScreen.Bounds;
         L(g,r.Width+" × "+r.Height+"  ·  "+pc.Hz+" Hz",270,65,136);
@@ -25,13 +25,14 @@ partial class MainWindow {
         L(g,"Recommended   "+pc.Size+"  /  60 fps",9,64,251);
         B(g,"Apply recommended",262,60,142,()=>{ApplyTuning();Build(3);});
         g=Group(page,"Enable Push-To-Talk",1,221,414,97,"ptt");
-        L(g,"Click here and press hotkey:",10,28,157);Hotkey(g,"ptt",169,27,233);
+        L(g,"Push-to-talk hotkey",10,28,157);Hotkey(g,"ptt",169,27,233);
         L(g,"* Hold this key to use the microphone during recording or broadcasting.",10,53,394,37);
         c.Set("startup",Native.Startup);
         Check(page,"startup","Run Snake when Windows starts.",4,329,395,null,()=>Native.Startup=c.On("startup"));
         Check(page,"beep","Play a beep when recording or streaming starts and stops.",4,355,406);
         Check(page,"hideOnStart","Hide Snake automatically when recording starts.",4,381,397);
-        B(page,"Exit Snake",301,451,114,Close);
+        Check(page,"still","Reduce motion and disable falling crystals",4,407,400,null,()=>{nav.Invalidate();mast.Invalidate();});
+        B(page,"Exit Snake V2",301,451,114,Close);
     }
     void ApplyTuning(){
         var defaults=new Config(c.Pc,false);
@@ -39,35 +40,35 @@ partial class MainWindow {
         Changed("rec");
     }
     void RecordPage(){
-        var g=Group(page,"Enable movie recording",0,0,418,493,"rec");
-        Folder(g,"dir","Save movie file to this folder:",21);
-        L(g,"Capture mode:",9,73,97);L(g,"Click here and press record hotkey:",112,73,280);
+        var g=Group(page,"Enable recording",0,0,418,493,"rec");
+        Folder(g,"dir","Save recordings to",21);
+        L(g,"Capture mode:",9,73,97);L(g,"Record hotkey",112,73,280);
         Combo(g,"mode",Config.Modes,10,94,92,125,null,"Game uses the foreground window. Desktop uses the monitor under the pointer.");
         Hotkey(g,"rec",110,93,296);
-        var v=Group(g,"Video recording settings",9,125,399,121);
+        var v=Group(g,"Video",9,125,399,121);
         L(v,"Resolution:",10,21,112);L(v,"Frame rate:",134,21,65);L(v,"Format:",209,21,95);L(v,"Threads:",329,21,67);
         Combo(v,"size",Config.Sizes,8,40,112);Combo(v,"rate",Config.Rates,129,40,65);
         Combo(v,"format",new[]{"MP4","MKV","MOV","AVI2 (OpenDML)"},202,40,114);
         Combo(v,"threads",Threads,326,40,65,0,null,"x264 CPU threads. Hardware encoders control their own parallelism.");
-        L(v,"Video codec:",10,71,187);L(v,"Quality/Compress Ratio",201,71,180);
+        L(v,"Video codec:",10,71,187);L(v,"Quality",201,71,180);
         Combo(v,"codec",Config.Encoders,8,91,187,229,null,"Auto selects "+c.Pc.Encoder+" first, with x264 as a fallback.");
         Combo(v,"quality",new[]{"Good","Better","Best"},202,91,114,0,null,"720p60 targets 6.5, 10 or 15 Mbps. Higher resolutions use more data.");
-        var a=Group(g,"Audio recording settings",9,253,399,188);
+        var a=Group(g,"Audio",9,253,399,188);
         L(a,"Audio codec:",10,23,80);Combo(a,"sound",new[]{"Raw PCM","MP3","AAC"},93,22,199);
         AudioRow(a,false,false,54);AudioRow(a,false,true,82);
-        Check(a,"stereo","Convert surround channel to stereo channel.",8,111,388,"Mixed audio, MP3 and microphones use stereo.");
+        Check(a,"stereo","Mix surround sound down to stereo",8,111,388,"Mixed audio, MP3 and microphones use stereo.");
         Combo(a,"mix",Config.Mix,8,137,380);
-        Check(a,"only","Capture game audio only, exclude background audio (Game mode).",8,162,389,"Windows 11 or newer. Includes the selected process and its child processes.");
-        Check(g,"cursor","Capture mouse cursor movement",10,447,186);
+        Check(a,"only","Isolate game audio (Game mode only)",8,162,389,"Windows 11 or newer. Includes the selected process and its child processes.");
+        Check(g,"cursor","Show mouse cursor",10,447,186);
         Check(g,"number","Add frame number",199,447,204,"Burn a frame counter into the file. This adds CPU work.");
-        Check(g,"cfr","Force Constant Frame Rate (CFR)",10,470,189,"Use a fixed output frame rate for editing.");
-        Check(g,"loop","Enable buffer loop recording",199,470,211,"Keep about the last minute. Press the recording hotkey again to save.");
+        Check(g,"cfr","Constant frame rate (CFR)",10,470,189,"Use a fixed output frame rate for editing.");
+        Check(g,"loop","Replay buffer",199,470,211,"Keep about the last minute. Press the recording hotkey again to save.");
     }
     void BroadcastPage(){
         var g=Group(page,"Enable broadcasting video",0,0,418,433,"live");
-        L(g,"Capture mode:",9,23,103);L(g,"Click here and press broadcast hotkey:",112,23,292);
+        L(g,"Capture mode:",9,23,103);L(g,"Broadcast hotkey",112,23,292);
         Combo(g,"liveMode",Config.Modes,9,47,88,120);Hotkey(g,"live",102,46,304);
-        L(g,"Platform:",9,82,87);L(g,"Server Url:",9,116,87);L(g,"Stream key:",9,148,87);
+        L(g,"Platform:",9,82,87);L(g,"Server URL:",9,116,87);L(g,"Stream key:",9,148,87);
         var server=Input(g,"server",97,112,307);
         Combo(g,"platform",new[]{"Twitch","YouTube","Custom RTMP / RTMPS"},97,81,225,0,()=>{
             server.Text=c["platform"]=="Twitch"?Config.Twitch:c["platform"]=="YouTube"?Config.YouTube:"";
@@ -87,7 +88,7 @@ partial class MainWindow {
     void ShotPage(){
         var g=Group(page,"Enable screenshot capture",0,0,418,286,"shot");
         Folder(g,"shotDir","Save screenshot to this folder:",25);
-        L(g,"Click here and press hotkey for screenshot:",10,81,380);Hotkey(g,"shot",10,101,396);
+        L(g,"Set hotkey for screenshot:",10,81,380);Hotkey(g,"shot",10,101,396);
         L(g,"Screenshot format:",10,136,200);Combo(g,"shotFmt",new[]{"BMP","JPG","PNG"},10,156,120);
         Check(g,"shotFps","Include frame rate in screenshot.",10,187,390,"Requires an active FPS reading.");
         Check(g,"stamp","Add timestamp to screenshot.",10,211,390);
@@ -97,8 +98,8 @@ partial class MainWindow {
     void BenchmarkPage(){
         var g=Group(page,"Enable benchmark",1,0,417,235,"test");
         Folder(g,"testDir","Save benchmark result to this folder:",24);
-        L(g,"Click here and press hotkey for benchmarking:",10,78,379);Hotkey(g,"test",10,99,396);
-        L(g,"Benchmark measuring interval (milliseconds):",10,139,238);
+        L(g,"Set hotkey for benchmarking:",10,78,379);Hotkey(g,"test",10,99,396);
+        L(g,"Sample interval (ms)",10,139,238);
         Combo(g,"testInterval",new[]{"250","500","1000","2000"},249,138,82);
         Check(g,"benchHide","Hide FPS overlay while measuring benchmark.",10,166,391);
         Check(g,"csv","Save each benchmark sample into a CSV file.",10,190,392);
@@ -139,7 +140,7 @@ partial class MainWindow {
     }
     void OverlayPage(){
         var g=Group(page,"Show FPS overlay",1,0,417,408,"overlay");
-        L(g,"Click here and press hotkey for FPS overlay:",10,23,390);Hotkey(g,"overlay",10,47,396);
+        L(g,"Set hotkey for FPS overlay:",10,23,390);Hotkey(g,"overlay",10,47,396);
         var box=Group(g,"FPS position",9,81,396,194);
         var snap=Add(box,new Tick{Text="Pre-defined locations",Round=true,Checked=!c.On("free")},21,20,179,18);
         var free=Add(box,new Tick{Text="Anywhere on the screen",Round=true,Checked=c.On("free")},220,20,170,18);
@@ -147,10 +148,10 @@ partial class MainWindow {
         snap.Click+=(s,e)=>{free.Checked=false;snap.Checked=true;c.Set("free",false);c["x"]=(50*Math.Round(c.Num("x")/50.0)).ToString();c["y"]=(50*Math.Round(c.Num("y")/50.0)).ToString();box.Invalidate(true);Changed("free");};
         free.Click+=(s,e)=>{snap.Checked=false;free.Checked=true;c.Set("free",true);Changed("free");};
         var preview=Add(box,new Pane{Cursor=Cursors.Cross},51,52,284,126);
-        preview.BackColor=Color.FromArgb(32,98,194);
+        preview.BackColor=Color.FromArgb(19,84,63);
         preview.Paint+=(s,e)=>{
             var canvas=e.Graphics;int w=preview.Width,h=preview.Height;
-            using(var frame=new Pen(Color.Silver,S(5)))canvas.DrawRectangle(frame,0,0,w-1,h-1);
+            using(var frame=new Pen(Color.MediumSeaGreen,S(3)))canvas.DrawRectangle(frame,0,0,w-1,h-1);
             for(int x=0;x<3;x++)for(int y=0;y<3;y++){
                 int a=S(15)+(w-S(30))*x/2,b=S(15)+(h-S(30))*y/2;
                 canvas.DrawLine(Pens.DarkSlateGray,a-3,b,a+3,b);canvas.DrawLine(Pens.DarkSlateGray,a,b-3,a,b+3);
@@ -164,11 +165,11 @@ partial class MainWindow {
         };
         var font=Group(g,"FPS font color",9,287,192,68);
         var swatch=B(font,"",13,29,161,()=>{using(var d=new ColorDialog{Color=FpsColor})if(d.ShowDialog(this)==DialogResult.OK){c["color"]=(d.Color.ToArgb()&0xffffff).ToString("X6");Changed("color");Build(1);}});
-        swatch.BackColor=FpsColor;
+        ((SmoothButton)swatch).Swatch=true;swatch.BackColor=FpsColor;
         var size=Group(g,"FPS font size",213,287,192,68);L(size,"Small",13,17,50);L(size,"Big",148,17,33);
         var bar=Add(size,new TrackBar{Minimum=12,Maximum=48,TickFrequency=6,Value=Math.Max(12,Math.Min(48,c.Num("font",18))),AutoSize=false},7,33,174,30);
         bar.ValueChanged+=(s,e)=>{c["font"]=bar.Value.ToString();Changed("font");};
-        L(g,"FPS measure interval (milliseconds):",10,373,188);
+        L(g,"Sample interval (ms)",10,373,188);
         Combo(g,"interval",new[]{"250","500","1000","2000"},199,373,77);
     }
     Color FpsColor=>ColorTranslator.FromHtml("#"+c["color"]);
