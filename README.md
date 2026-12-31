@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/snake-icon.png" width="112" height="112" alt="Snake logo"></p>
-<h1 align="center">Snake</h1>
+<h1 align="center">Snake V2</h1>
 <p align="center"><strong>A lightweight game and desktop recorder for Windows.</strong></p>
-<p align="center">Hardware encoding · 60 fps capture · Native Windows interface</p>
+<p align="center">Hardware encoding · 60 fps capture · Rust-rendered interface</p>
 
 <p align="center">
 <a href="https://github.com/synexd/snake/releases/latest/download/Snake-Setup.exe"><img alt="Download installer" src="https://img.shields.io/badge/Download-Installer-55c84a?style=for-the-badge"></a>
@@ -14,6 +14,15 @@
 </p>
 
 ![Snake recording settings](docs/recording.png)
+
+## Choose your version
+
+| [V2 · Modern](https://github.com/synexd/snake/releases/tag/v2.0.0) | [V1 · Classic](https://github.com/synexd/snake/releases/tag/v1.0.0) |
+| --- | --- |
+| Larger borderless window, animated crystals and light mode | Compact Windows properties layout |
+| [Installer](https://github.com/synexd/snake/releases/download/v2.0.0/Snake-Setup.exe) · [Portable ZIP](https://github.com/synexd/snake/releases/download/v2.0.0/Snake-Portable-x64.zip) | [Installer](https://github.com/synexd/snake/releases/download/v1.0.0/Snake-Setup.exe) · [Portable ZIP](https://github.com/synexd/snake/releases/download/v1.0.0/Snake-Portable-x64.zip) |
+
+The versions use separate settings and installation folders. Run one at a time to avoid shortcut conflicts.
 
 ## Get started
 
@@ -35,9 +44,16 @@ Requires 64-bit Windows, .NET Framework 4.8 or later, and a compatible graphics 
 | Replay | Approximately the last minute saved when the buffer stops |
 | Tools | Screenshots, PresentMon FPS overlay, benchmark reports and CSV |
 | Extras | Three image/camera overlay slots, RTMP/RTMPS broadcast, optional local archive |
-| Interface | Dark and classic skins, global hotkeys, notification-area controls |
+| Interface | Dark and light themes, global hotkeys, notification-area controls |
 
 Hardware detection displays each user's own processor, GPU, RAM and display information. Recommended recording settings are selected locally.
+
+## New in V2
+
+- Drag the Snake logo or the page heading to move the window. Use **Ctrl + 1–7** to switch sections.
+- Rust draws the navigation, animation, switches and buttons. C# hosts Windows controls and coordinates capture. Native C++ handles audio and timing.
+- Ambient animation pauses while capturing or in the background. Select **General → Reduce motion** for a static layout.
+- Game capture checks the window's owning process. Replay mode reserves space for both the rolling buffer and the final file.
 
 ## Designed for modest PCs
 
@@ -66,7 +82,7 @@ Stream keys are excluded from saved settings. A key is visible to local process 
 
 ## Build
 
-Install Visual Studio or Build Tools with **Desktop development with C++**, a Windows 11 SDK, and .NET Framework 4.8. Use PowerShell 7 and Git for Windows.
+Install Visual Studio or Build Tools with **Desktop development with C++**, a Windows 11 SDK, and .NET Framework 4.8. Use PowerShell 7, Git for Windows and stable Rust for x86_64-pc-windows-msvc. The Rust renderer uses the standard library and Windows APIs.
 
 ```powershell
 git clone https://github.com/synexd/snake.git

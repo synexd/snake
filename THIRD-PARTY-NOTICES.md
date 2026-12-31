@@ -23,6 +23,10 @@ PresentMon 2.6.1 x64. Copyright Intel Corporation. Distributed under the [MIT li
 
 The setup program is compiled using NSIS 3.0.4.1. The NSIS notice is included in `licenses/NSIS-COPYING.txt`. Its source is available from https://nsis.sourceforge.io/Download and the compiler distribution is pinned in `Build.ps1`.
 
+## Rust standard library
+
+SnakeUI.dll includes the Rust standard library, distributed under MIT or Apache-2.0. See [Rust's MIT license](licenses/Rust-MIT.txt) and [upstream source](https://github.com/rust-lang/rust).
+
 ## Snake
 
-Snake's C# and C++ files, setup script, generated snake icon, and documentation are included in the source repository. The icon is drawn by `src/IconMaker.cs`. Snake is independent of D3DGear and contains no D3DGear binaries or source.
+Snake's Rust, C# and C++ files, setup script, generated snake icon, and documentation are included in the source repository. The icon is drawn by `src/IconMaker.cs`. Snake is independent of D3DGear and contains no D3DGear binaries or source.

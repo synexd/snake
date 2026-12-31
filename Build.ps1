@@ -35,8 +35,11 @@ if(!(Test-Path "$bundle/bin/ffmpeg.exe")){
     Confirm-Exit 'FFmpeg extraction'
 }
 if((Get-FileHash "$bundle/bin/ffmpeg.exe").Hash -ne 'D898BC1A9400A768D7B256EAEAEB169E48696D8E52B46A1D6524DA99E2A93C73'){throw 'Unexpected FFmpeg binary. Use the pinned archive.'}
-Copy-Item "$bundle/bin/ffmpeg.exe",vendor/PresentMon.exe,vendor/PresentMon-LICENSE.txt,'Snake Help.txt' build/ -Force
+if(!(Test-Path build/ffmpeg.exe) -or (Get-FileHash build/ffmpeg.exe).Hash -ne (Get-FileHash "$bundle/bin/ffmpeg.exe").Hash){Copy-Item "$bundle/bin/ffmpeg.exe" build/ -Force}
+Copy-Item vendor/PresentMon.exe,vendor/PresentMon-LICENSE.txt,'Snake Help.txt' build/ -Force
 Copy-Item "$bundle/LICENSE.txt" build/FFmpeg-LICENSE.txt -Force
+& rustc --edition 2021 -C target-feature=+crt-static -C panic=abort -C opt-level=3 -C strip=symbols --crate-type cdylib --remap-path-prefix "$env:USERPROFILE=/local" src/ui.rs -o build/SnakeUI.dll
+Confirm-Exit 'Rust UI'
 & .\native.cmd
 Confirm-Exit 'Native modules'
 & $csc /nologo /out:build/IconMaker.exe src/IconMaker.cs
@@ -44,10 +47,10 @@ Confirm-Exit 'Icon build'
 & .\build\IconMaker.exe
 Confirm-Exit 'Icon export'
 $sources=(Get-ChildItem src/*.cs -Exclude IconMaker.cs).FullName
-& $csc /nologo /optimize+ /platform:x64 /target:winexe /win32icon:build/Snake.ico /r:System.Management.dll /out:build/Snake.exe $sources
+& $csc /nologo /optimize+ /platform:x64 /target:winexe /win32icon:build/Snake.ico /resource:build/Snake.ico,Snake.ico /r:System.Management.dll /out:build/Snake.exe $sources
 Confirm-Exit 'Snake'
 if($Tests){
-    & $csc /nologo /optimize+ /platform:x64 /win32icon:build/Snake.ico /r:System.Management.dll /out:build/Layout.exe /main:Snake.Layout $sources tests/Layout.cs
+    & $csc /nologo /optimize+ /platform:x64 /win32icon:build/Snake.ico /resource:build/Snake.ico,Snake.ico /r:System.Management.dll /out:build/Layout.exe /main:Snake.Layout $sources tests/Layout.cs
     Confirm-Exit 'Layout harness'
     & $csc /nologo /define:CLOCK_TEST /optimize+ /platform:x64 /r:System.Management.dll /out:build/EngineTest.exe src/Config.cs src/Recorder.cs src/Audio.cs tests/EngineTest.cs
     Confirm-Exit 'Capture harness'

@@ -1,8 +1,12 @@
-SNAKE 1.0    |    Game and desktop recorder for 64-bit Windows
+SNAKE V2     |    Game and desktop recorder for 64-bit Windows
 ===============================================================
 
 Your first recording
 --------------------
+Use Ctrl + 1 through 7 for the sidebar. Under General, Reduce motion
+disables the falling crystals. Animations pause while recording.
+V1 and V2 have separate settings. Run one version at a time.
+
 1. Close other recorders that use the same shortcuts. Open Snake and
    leave "Enable movie recording" selected. The default folder is Videos.
 2. Bring your game to the foreground and press F8. Prefer windowed or
@@ -87,7 +91,7 @@ Recommended platform: Windows 11 x64, up-to-date graphics drivers and
 .NET Framework 4.8 or later. Windows 10 22H2 requires compatible Windows
 Graphics Capture support. Features and encoder availability vary by driver.
 Use Windows Settings > Apps to uninstall. Movies and per-user preferences
-in %LOCALAPPDATA%\SnakeRecorder are preserved.
+in %LOCALAPPDATA%\SnakeRecorderV2 are preserved.
 
 Snake is independently implemented. It is unaffiliated with D3DGear.
 The installer bundles the following programs, with license files in the
@@ -103,4 +107,3 @@ https://github.com/FFmpeg-Builds/FFmpeg-Builds
 PresentMon 2.6.1 x64, copyright Intel Corporation.
 See PresentMon-LICENSE.txt (MIT).
 https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.1
-
