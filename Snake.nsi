@@ -12,10 +12,10 @@ InstallDirRegKey HKCU "${KEY}" "InstallLocation"
 SetCompressor /SOLID zlib
 SetDatablockOptimize on
 BrandingText "Snake V2  -  Windows x64"
-VIProductVersion "2.1.0.0"
+VIProductVersion "2.1.2.0"
 VIAddVersionKey "ProductName" "Snake V2"
 VIAddVersionKey "FileDescription" "Snake recorder setup"
-VIAddVersionKey "FileVersion" "2.1.0.0"
+VIAddVersionKey "FileVersion" "2.1.2.0"
 VIAddVersionKey "LegalCopyright" "Snake contributors"
 !define MUI_ICON "build\Snake.ico"
 !define MUI_UNICON "build\Snake.ico"
@@ -83,7 +83,7 @@ Section "Snake recorder" CORE
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\Uninstall Snake V2.exe"
   WriteRegStr HKCU "${KEY}" "DisplayName" "Snake V2"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "2.1.0"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "2.1.2"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\Snake.exe,0"
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall Snake V2.exe"'
