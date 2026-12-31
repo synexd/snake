@@ -17,10 +17,10 @@
 
 ## Choose your version
 
-| [V2 · Modern](https://github.com/synexd/snake/releases/tag/v2.1.2) | [V1 · Classic](https://github.com/synexd/snake/releases/tag/v1.1.0) |
+| [V2 · Modern](https://github.com/synexd/snake/releases/tag/v2.1.2) | [V1 · Classic](https://github.com/synexd/snake/releases/tag/v1.2.0) |
 | --- | --- |
 | Larger borderless window, animated crystals and light mode | Compact Windows properties layout |
-| [Installer](https://github.com/synexd/snake/releases/download/v2.1.2/Snake-Setup.exe) · [Portable ZIP](https://github.com/synexd/snake/releases/download/v2.1.2/Snake-Portable-x64.zip) | [Installer](https://github.com/synexd/snake/releases/download/v1.1.0/Snake-Setup.exe) · [Portable ZIP](https://github.com/synexd/snake/releases/download/v1.1.0/Snake-Portable-x64.zip) |
+| [Installer](https://github.com/synexd/snake/releases/download/v2.1.2/Snake-Setup.exe) · [Portable ZIP](https://github.com/synexd/snake/releases/download/v2.1.2/Snake-Portable-x64.zip) | [Installer](https://github.com/synexd/snake/releases/download/v1.2.0/Snake-Setup.exe) · [Portable ZIP](https://github.com/synexd/snake/releases/download/v1.2.0/Snake-Portable-x64.zip) |
 
 The versions use separate settings and installation folders. Run one at a time to avoid shortcut conflicts.
 
@@ -111,4 +111,3 @@ Snake is independently implemented and unaffiliated with D3DGear. It uses Window
 ## License
 
 Snake source code is distributed under the [GNU GPL version 3](LICENSE). FFmpeg and PresentMon retain their own copyrights and licenses. Their source locations and build information are listed in [third-party notices](THIRD-PARTY-NOTICES.md).
-
