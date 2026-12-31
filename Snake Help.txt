@@ -1,0 +1,106 @@
+SNAKE 1.0    |    Game and desktop recorder for 64-bit Windows
+===============================================================
+
+Your first recording
+--------------------
+1. Close other recorders that use the same shortcuts. Open Snake and
+   leave "Enable movie recording" selected. The default folder is Videos.
+2. Bring your game to the foreground and press F8. Prefer windowed or
+   borderless fullscreen. Press F8 again to finish and save.
+3. Use Record Movie > Open to find the movie. Hide keeps the tray icon and
+   hotkeys. Double-click the icon to return. Closing Snake stops recording.
+
+If another program has registered F8, select the shortcut box and press
+a new key or combination. Escape or Delete clears it. The Record button
+also gives you three seconds to switch to the target. The tray menu can
+stop a recording even when a game consumes the shortcut.
+
+Recording for smooth playback
+-----------------------------
+Game captures the foreground window with Windows Graphics Capture. A
+protected, minimized or exclusive fullscreen game may freeze or show black.
+Try borderless mode. Desktop captures everything visible on the monitor
+under the pointer, including notifications. Desktop Region lets you drag
+a rectangle on that monitor. Press Escape to cancel. Snake never switches
+from a window to capturing the whole monitor automatically.
+
+General > Apply recommended resets the video and audio recording options
+for this PC. The default targets 60 fps with hardware H.264 when possible.
+AMD uses AMF, NVIDIA uses NVENC, and Intel uses Quick Sync. Auto can retry
+with CPU color conversion and then fast x264 video encoding. The Threads
+setting is for x264. Check the actual encoder on the left while recording.
+
+At 1280x720 and 60 fps, Good, Better and Best target 6.5, 10 and 15 Mbps.
+Actual sizes vary with motion. At the Better target, allow roughly 75 MB
+per minute plus audio. Higher resolutions require more storage. Keep some
+GPU headroom by limiting the game's frame rate if the GPU is saturated.
+Try 960x540 at 60 fps before lowering the recording rate. Media overlays
+and a burned-in frame number require CPU frame transfers. Leave both off
+for the lightest capture path. A 60 fps file can include repeated frames
+when the source runs slowly or Windows stops supplying updates.
+
+CFR is on by default. On high-refresh displays, Snake samples up to 1.5
+times the output rate before selecting evenly spaced frames. MP4 is
+written in recoverable fragments and finalized on stop. An interrupted
+file may still need remuxing. MKV, MOV and OpenDML AVI are also available.
+The optional replay loop keeps approximately the last 60 to 64 seconds
+in a rolling set of disk segments and joins them on stop. Leave enough
+room for both segments and final clip. Failed joins leave a .parts folder.
+
+Sound
+-----
+Main sound records all audio on the selected Windows playback device.
+Choose game-only audio in Game mode to restrict it to that process and
+its children (Windows build 20348 or newer). External voice chat or a
+separate launcher may be excluded. Microphone is off by default.
+Enable it to record your voice. General > Push-To-Talk records the mic
+only while its assigned combination is held. Select a different key
+from the recording shortcut. For editing, choose separate tracks or
+separate audio files. The replay loop needs merged audio or tracks.
+Use AAC for MP4. Mixed audio, MP3 and the mic use stereo. If no sound
+device is present, disable Main sound or choose an active endpoint.
+The Windows notification sound may be picked up by Main sound. Turn off
+the beep in General for a clean desktop audio track.
+
+Other controls
+--------------
+F6 toggles the FPS overlay for a supported foreground game. F7 saves a
+screenshot of the monitor under the pointer. Enable Benchmark to use F9
+in the game. Press F9 again to save the report and optional sample CSV.
+The optional PresentMon meter uses the busiest swap chain's presentation
+intervals. It never reports the file's target rate as the game's FPS.
+Some games or user accounts restrict these events. PresentMon may need
+Performance Log Users membership. Exclusive fullscreen may hide the HUD.
+
+In Media Overlay, choose an image or a DirectShow camera and configure
+its source. Enable that layer and choose where to include it. Three slots
+are available. Broadcast supports a single RTMP or RTMPS destination with
+optional local MKV archiving. Check the server's address, bitrate and
+stream key before going live. Prefer RTMPS. The key is never written to
+settings. Local tools can see the encoder command line while live.
+Never put the key in the server field. A confirmation is required before
+going live. Only one capture or broadcast runs at a time.
+
+Installation and notices
+------------------------
+Recommended platform: Windows 11 x64, up-to-date graphics drivers and
+.NET Framework 4.8 or later. Windows 10 22H2 requires compatible Windows
+Graphics Capture support. Features and encoder availability vary by driver.
+Use Windows Settings > Apps to uninstall. Movies and per-user preferences
+in %LOCALAPPDATA%\SnakeRecorder are preserved.
+
+Snake is independently implemented. It is unaffiliated with D3DGear.
+The installer bundles the following programs, with license files in the
+installation folder.
+
+FFmpeg N-131207-gda8c815cd5, Windows x64 GPL build, 2026-12-30
+Copyright the FFmpeg developers. See FFmpeg-LICENSE.txt (GPL version 3).
+https://ffmpeg.org/
+https://github.com/FFmpeg/FFmpeg/tree/da8c815cd5
+https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-30-12-43
+https://github.com/FFmpeg-Builds/FFmpeg-Builds
+
+PresentMon 2.6.1 x64, copyright Intel Corporation.
+See PresentMon-LICENSE.txt (MIT).
+https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.1
+
