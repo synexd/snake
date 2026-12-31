@@ -228,14 +228,22 @@ sealed class Recorder {
         }
         bool auto=c[Opt("codec")]==Config.Encoders[0];
         string initial=c.Encoder(Live);
-        var attempts=new List<(string Encoder,bool Convert,bool Desktop)>{(initial,false,false)};
+        // On some AMD drivers the AMF video processor can fail while pulling
+        // desktop frames. Convert on the CPU up front and keep AMF for encoding.
+        bool desktopAmf=target.Window==IntPtr.Zero && initial.EndsWith("_amf",StringComparison.Ordinal);
+        var attempts=new List<(string Encoder,bool Convert,bool Desktop)>{(initial,desktopAmf,false)};
         if(!Live && initial!="libx264"){
-            attempts.Add((initial,true,false));
+            if(!desktopAmf)attempts.Add((initial,true,false));
             if(auto && target.Window!=IntPtr.Zero)attempts.Add(("libx264",true,false));
         }
         if(!Live && target.Window==IntPtr.Zero){
-            attempts.Add((initial,true,true));
-            if(auto && initial!="libx264")attempts.Add(("libx264",true,true));
+            // Auto uses software encoding if desktop capture has to fall back
+            // to GDI on AMD. That avoids a second driver-dependent path.
+            if(auto && desktopAmf)attempts.Add(("libx264",true,true));
+            else{
+                attempts.Add((initial,true,true));
+                if(auto && initial!="libx264")attempts.Add(("libx264",true,true));
+            }
         }
         string failure=null;
         bool graphicsFailed=false;

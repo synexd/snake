@@ -13,7 +13,7 @@ partial class MainWindow {
     void GeneralPage(){
         var pc=c.Pc;
         var g=Group(page,"Version information",1,0,414,109);
-        L(g,"Version",32,23,142);L(g,"1.1.0  (64-bit)",300,23,105);
+        L(g,"Version",32,23,142);L(g,"1.2.0  (64-bit)",300,23,105);
         L(g,"Video encoder",32,44,126);L(g,pc.Encoder,300,44,105);
         L(g,"Display",32,65,120);var r=Screen.PrimaryScreen.Bounds;
         L(g,r.Width+" × "+r.Height+"  ·  "+pc.Hz+" Hz",270,65,136);
