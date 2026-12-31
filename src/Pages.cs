@@ -13,7 +13,7 @@ partial class MainWindow {
     void GeneralPage(){
         var pc=c.Pc;
         var g=Group(page,"Version information",1,0,414,109);
-        L(g,"Version",32,23,142);L(g,"2.1.0  (64-bit)",300,23,105);
+        L(g,"Version",32,23,142);L(g,"2.1.2  (64-bit)",300,23,105);
         L(g,"Video encoder",32,44,126);L(g,pc.Encoder,300,44,105);
         L(g,"Display",32,65,120);var r=Screen.PrimaryScreen.Bounds;
         L(g,r.Width+" × "+r.Height+"  ·  "+pc.Hz+" Hz",270,65,136);
@@ -146,9 +146,9 @@ partial class MainWindow {
             var names=Regex.Matches(data,"\"([^\"]+)\" \\(video\\)").Cast<Match>().Select(m=>m.Groups[1].Value).ToArray();
             if(names.Length==0)throw new Exception("No DirectShow camera was found.");
             if(path.IsDisposed)return;
-            var menu=Skin.Menu(Bg,Fg,Font); menu.Closed+=(s,e)=>menu.Dispose();
+            var menu=Skin.Menu(Bg,Fg,Font);
             foreach(var name in names)menu.Items.Add(name,null,(s,e)=>path.Text=name);
-            menu.Show(path,0,path.Height);
+            Skin.ShowTemporaryMenu(menu,path,new Point(0,path.Height));
         }catch(Exception ex){Warn(ex.Message);}
     }
     void OverlayPage(){

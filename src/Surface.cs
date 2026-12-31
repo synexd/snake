@@ -55,6 +55,14 @@ static class Skin {
             Renderer=new ToolStripProfessionalRenderer(new MenuColors(back)){RoundedEdges=false}
         };
     }
+    public static void ShowTemporaryMenu(ContextMenuStrip menu,Control owner,Point point) {
+        // WinForms still uses the menu after it raises Closed, including
+        // when its message filter dismisses the menu on an outside click.
+        SynchronizationContext ui=SynchronizationContext.Current;
+        menu.Closed+=(sender,args)=>ui.Post(_=>menu.Dispose(),null);
+        try{menu.Show(owner,point);}
+        catch{menu.Dispose();throw;}
+    }
     sealed class MenuColors : ProfessionalColorTable {
         readonly Color background;
         public MenuColors(Color bg){background=bg;UseSystemColors=false;}
@@ -178,8 +186,7 @@ class Pick:SmoothButton {
             item.Click+=(s,e)=>SelectedIndex=choice;
             menu.Items.Add(item);
         }
-        menu.Closed+=(s,e)=>menu.Dispose();
-        menu.Show(this,new Point(0,Height+4));
+        Skin.ShowTemporaryMenu(menu,this,new Point(0,Height+4));
     }
     protected override bool ProcessCmdKey(ref Message message,Keys key){
         if(key==Keys.F4 || key==(Keys.Alt|Keys.Down)){Open();return true;}
