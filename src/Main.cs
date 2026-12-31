@@ -17,7 +17,7 @@ partial class MainWindow:Form {
     readonly uint self=(uint)Process.GetCurrentProcess().Id;
     readonly Stopwatch clock=Stopwatch.StartNew();
     readonly Timer ui=new Timer{Interval=200},save=new Timer{Interval=450};
-    readonly Icon brand;
+    readonly Image brandArt;
     readonly NotifyIcon tray=new NotifyIcon();
     readonly List<string> conflicts=new List<string>();
     readonly bool preview;
@@ -41,23 +41,30 @@ partial class MainWindow:Form {
     }
     public MainWindow(bool test){
         preview=test;Text=Title;AutoScaleMode=AutoScaleMode.None;FormBorderStyle=FormBorderStyle.None;
-        MaximizeBox=false;MinimizeBox=true;StartPosition=FormStartPosition.CenterScreen;
+        MaximizeBox=true;MinimizeBox=true;StartPosition=FormStartPosition.CenterScreen;
         using(var g=CreateGraphics())factor=g.DpiX/96f;
         var bounds=Screen.PrimaryScreen.WorkingArea;
-        factor=Math.Min(1.45f*factor,Math.Min((bounds.Height-50*factor)/607f,(bounds.Width-20*factor)/696f));
-        Font=new Font("Segoe UI",10.6f*factor,FontStyle.Regular,GraphicsUnit.Pixel);
-        ClientSize=new Size(S(696),S(607));
-        using(var stream=GetType().Assembly.GetManifestResourceStream("Snake.ico"))brand=new Icon(stream,64,64);
-        FormClosed+=(s,e)=>brand.Dispose();
+        factor=Math.Max(.68f,Math.Min(1.13f*factor,Math.Min((bounds.Height-46)/639f,(bounds.Width-34)/1040f)));
+        Font=new Font("Segoe UI",11.7f*factor,FontStyle.Regular,GraphicsUnit.Pixel);
+        ClientSize=new Size(S(1040),S(639));
+        MinimumSize=new Size(S(715),S(510));
+        using(var stream=GetType().Assembly.GetManifestResourceStream("Cobra.png"))
+        using(var art=Image.FromStream(stream))brandArt=new Bitmap(art);
+        FormClosed+=(s,e)=>brandArt.Dispose();
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);DoubleBuffered=true;
         c=new Config(new Machine(),!preview);Build(3);
+        Resize+=(s,e)=>{Relayout();UpdateClock();};
         if(preview)return;
-        motion.Tick+=(s,e)=>Animate();
-        VisibleChanged+=(s,e)=>motion.Enabled=Visible && WindowState!=FormWindowState.Minimized;
-        Resize+=(s,e)=>motion.Enabled=Visible && WindowState!=FormWindowState.Minimized;
-        FormClosed+=(s,e)=>motion.Dispose();
+        refresh=new RefreshClock(this,Animate);
+        var wheel=new WheelRouter(this);
+        Application.AddMessageFilter(wheel);
+        Activated+=(s,e)=>UpdateClock();
+        Deactivate+=(s,e)=>{refresh.Stop();foreach(var button in buttons)button.Animate(1,true);};
+        VisibleChanged+=(s,e)=>UpdateClock();
+        EnabledChanged+=(s,e)=>UpdateClock();
+        FormClosed+=(s,e)=>{Application.RemoveMessageFilter(wheel);refresh.Dispose();};
         tray.Icon=Icon;tray.Text="Snake V2";tray.DoubleClick+=(s,e)=>Restore();
-        var menu=new ContextMenuStrip();tray.ContextMenuStrip=menu;
+        var menu=Skin.Menu(Bg,Fg,Font);tray.ContextMenuStrip=menu;
         menu.Items.Add("Snake V2",null,(s,e)=>Restore());
         var toggle=menu.Items.Add("Record",null,(s,e)=>Countdown(3));
         menu.Items.Add("Open recording folder",null,(s,e)=>Safe(()=>OpenFolder(c["dir"])));
@@ -78,10 +85,10 @@ partial class MainWindow:Form {
     void PowerChange(object sender,Microsoft.Win32.PowerModeChangedEventArgs e){
         if(e.Mode==Microsoft.Win32.PowerModes.Suspend)active?.Stop();
     }
-    void Restore(){Show();WindowState=FormWindowState.Normal;Activate();BringToFront();}
+    void Restore(){Show();if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;Activate();BringToFront();}
     void Safe(Action a){try{a();}catch(Exception ex){Warn(ex.Message);}}
     void Warn(string s){
-        if(Visible && !closing)MessageBox.Show(this,s,"Snake",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+        if(Visible && !closing)Prompt("Snake V2",s,"OK");
         else Notify("Snake",s);
     }
     void Notify(string title,string message){
@@ -97,7 +104,7 @@ partial class MainWindow:Form {
     }
     void Reset(){
         if(active!=null || armed || benchPid!=0){Warn("Stop recording or benchmarking before resetting.");return;}
-        if(MessageBox.Show(this,"Reset all Snake settings and shortcuts? Your recordings stay in place. Windows startup is unchanged.","Snake",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+        if(!Prompt("Reset settings?","Restore the default settings and shortcuts for this PC.","Reset",true))return;
         c=new Config(new Machine(),false);Changed("rec");Build(tab);
     }
     void Unregister(){if(preview || !IsHandleCreated)return;for(int i=0;i<Config.Features.Length;i++)Native.UnregisterHotKey(Handle,100+i);}
@@ -111,7 +118,24 @@ partial class MainWindow:Form {
             if(!Native.RegisterHotKey(Handle,100+i,mod,(uint)(key&Keys.KeyCode)))conflicts.Add(Native.KeyText(key));
         }
     }
+    protected override CreateParams CreateParams {
+        get {
+            var cp=base.CreateParams;
+            cp.Style|=0x00040000|0x00010000|0x00020000;
+            return cp;
+        }
+    }
     protected override void WndProc(ref Message m){
+        if(m.Msg==0x83){m.Result=IntPtr.Zero;return;}
+        if(m.Msg==0x84 && WindowState==FormWindowState.Normal){
+            long coords=m.LParam.ToInt64();
+            var point=PointToClient(new Point(unchecked((short)coords),unchecked((short)(coords>>16))));
+            int grip=6;
+            bool left=point.X<grip,right=point.X>=ClientSize.Width-grip;
+            bool top=point.Y<grip,bottom=point.Y>=ClientSize.Height-grip;
+            int hit=top?(left?13:right?14:12):bottom?(left?16:right?17:15):left?10:right?11:0;
+            if(hit!=0){m.Result=new IntPtr(hit);return;}
+        }
         if(m.Msg==0x8061){Restore();return;}
         if(m.Msg==0x312 && !closing && !selecting){
             int id=m.WParam.ToInt32()-100;
@@ -131,7 +155,9 @@ partial class MainWindow:Form {
         if(armed){if(!action.Text.StartsWith("Cancel"))action.Text="Cancel";return;}
         string info=c[tab==4?"liveSize":"size"]+"   ·   "+c[tab==4?"liveRate":"rate"]+" fps\n"+Native.KeyText(c.Key("rec"))+"   Record / stop";
         int state=active==null?0:active.Live?2:1;
-        if(!Equals(mast.Tag,state)){mast.Tag=state;mast.Invalidate();nav.Invalidate();}
+        if(!Equals(mast.Tag,state)){mast.Tag=state;nav.Invalidate();UpdateClock();}
+        session.Text=state==0?"●  Ready":state==1?"●  Recording":"●  On air";
+        session.ForeColor=state==0?Skin.Accent(Bg):Color.FromArgb(255,101,101);
         action.Enabled=!selecting && !closing;
         if(active!=null){
             string t=active.Elapsed.Elapsed.ToString(@"hh\:mm\:ss");
@@ -173,7 +199,7 @@ partial class MainWindow:Form {
     }
     bool ConfirmBroadcast(){
         if(string.IsNullOrWhiteSpace(c["secret"])){Warn("Enter a stream key on Broadcast.");return false;}
-        return MessageBox.Show("Go live using "+c["liveMode"]+" capture?\n\nDestination  "+c["server"]+"\nThe stream key is visible to local process tools while live.","Snake broadcast",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes;
+        return Prompt("Start broadcast?","Capture mode  "+c["liveMode"]+"\nDestination  "+c["server"]+"\n\nLocal process tools can see the stream key while you broadcast.","Go live",true);
     }
     async void BeginCapture(bool live,bool confirmed=false){
         if(active!=null){active.Stop();UpdateStatus();return;}
